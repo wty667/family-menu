@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>家里点菜</title>
+<style>
+  :root {
+    --primary: #FF7B7B;
+    --primary-dark: #e86969;
+    --primary-light: #FFF0F0;
+    --accent: #FFB347;
+    --accent-light: #FFF3E4;
+    --bg: #FFF9F5;
+    --card-bg: #FFFFFF;
+    --card-bg2: #FFFBF8;
+    --text: #5D4037;
+    --text-secondary: #A1887F;
+    --border: #F0E0D0;
+    --shadow: 0 4px 16px rgba(180, 120, 80, 0.08);
+    --shadow-hover: 0 6px 20px rgba(180, 120, 80, 0.14);
+    --tag-bg: #FFF0EC;
+    --tag-text: #FF7B7B;
+    --success: #81C784;
+    --radius: 18px;
+    --radius-sm: 12px;
+    --radius-lg: 24px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+    background: linear-gradient(180deg, #FFF5EE 0%, #FFF9F5 30%, #FFFBF8 100%);
+    color: var(--text);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* 背景装饰 */
+  body::before {
+    content: '';
+    position: fixed;
+    top: -120px;
+    right: -80px;
+    width: 260px;
+    height: 260px;
+    background: radial-gradient(circle, rgba(255,183,128,0.15) 0%, transparent 70%);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 0;
+  }
+  body::after {
+    content: '';
+    position: fixed;
+    bottom: -100px;
+    left: -60px;
+    width: 200px;
+    height: 200px;
+    background: radial-gradient(circle, rgba(255,123,123,0.10) 0%, transparent 70%);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ========== 顶部导航 ========== */
+  .header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(255,255,255,0.85);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .header h1 {
+    font-size: 21px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    color: var(--text);
+  }
+  .header h1 .logo-dot {
+    display: inline-block;
+    width: 8px; height: 8px;
+    background: var(--primary);
+    border-radius: 50%;
+    margin-left: 2px;
+    vertical-align: middle;
+    animation: dotBounce 1.2s ease-in-out infinite;
+  }
+  @keyframes dotBounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
+  .header-right {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .btn {
+    border: none;
+    border-radius: 24px;
+    padding: 9px 18px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    font-family: inherit;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .btn:active { transform: scale(0.95); }
+  .btn-primary {
+    background: linear-gradient(135deg, #FF7B7B, #FF9B9B);
+    color: #fff;
+    box-shadow: 0 4px 14px rgba(255,123,123,0.30);
+  }
+  .btn-outline {
+    background: #fff;
+    color: var(--primary);
+    border: 2px solid var(--primary);
+  }
+  .btn-ghost { background: transparent; color: var(--text-secondary); padding: 9px 10px; font-size: 22px; }
+
+  .cart-badge { position: relative; }
+  .cart-count {
+    position: absolute;
+    top: -6px;
+    right: -8px;
+    background: linear-gradient(135deg, #FF7B7B, #FF9B9B);
+    color: #fff;
+    font-size: 11px;
+    min-width: 20px;
+    height: 20px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    padding: 0 5px;
+    box-shadow: 0 2px 6px rgba(255,123,123,0.3);
+  }
+
+  /* ========== 分类标签 ========== */
+  .category-bar {
+    display: flex;
+    gap: 10px;
+    padding: 16px 16px 8px;
+    overflow-x: auto;
+    scroll-behavior: smooth;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    flex-shrink: 0;
+    position: relative;
+    z-index: 1;
+  }
+  .category-bar::-webkit-scrollbar { display: none; }
+  .cat-tag {
+    flex-shrink: 0;
+    padding: 10px 20px;
+    border-radius: 24px;
+    font-size: 14px;
+    font-weight: 600;
+    background: #fff;
+    color: var(--text-secondary);
+    border: 1.5px solid var(--border);
+    cursor: pointer;
+    transition: all 0.25s ease;
+    white-space: nowrap;
+    font-family: inherit;
+    box-shadow: 0 2px 8px rgba(180,120,80,0.05);
+  }
+  .cat-tag.active {
+    background: linear-gradient(135deg, #FF7B7B, #FF9B9B);
+    color: #fff;
+    border-color: transparent;
+    box-shadow: 0 4px 14px rgba(255,123,123,0.25);
+  }
+
+  /* ========== 菜单列表 ========== */
+  .menu-list {
+    padding: 8px 16px 110px;
+    display: grid;
+    gap: 12px;
+    position: relative;
+    z-index: 1;
+  }
+  .menu-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: var(--card-bg);
+    border-radius: var(--radius-lg);
+    padding: 16px;
+    box-shadow: var(--shadow);
+    transition: all 0.2s ease;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    border: 1px solid transparent;
+  }
+  .menu-item:active {
+    transform: scale(0.985);
+    box-shadow: var(--shadow-hover);
+    border-color: #FFE0D0;
+  }
+
+  .item-img {
+    width: 80px;
+    height: 80px;
+    border-radius: 20px;
+    background: linear-gradient(135deg, #FFF5EE, #FFF0EC);
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 38px;
+    overflow: hidden;
+    box-shadow: inset 0 2px 6px rgba(255,180,150,0.15);
+  }
+  .item-img img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .item-info { flex: 1; min-width: 0; }
+  .item-name {
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: #4E342E;
+  }
+  .item-desc {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-bottom: 8px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .item-bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .item-price {
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--primary);
+  }
+  .item-price .unit { font-size: 12px; font-weight: 600; }
+
+  .qty-ctrl {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .qty-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 2px solid #FFD4C4;
+    background: #fff;
+    color: var(--primary);
+    font-size: 18px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+    line-height: 1;
+    font-family: inherit;
+  }
+  .qty-btn:active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .qty-num {
+    font-size: 16px;
+    font-weight: 700;
+    min-width: 24px;
+    text-align: center;
+    color: var(--text);
+  }
+
+  /* ========== 底部购物车栏 ========== */
+  .cart-bar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: rgba(255,255,255,0.92);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    border-top: 1px solid var(--border);
+    padding: 12px 18px;
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    z-index: 100;
+  }
+  .cart-bar .cart-icon-wrap {
+    position: relative;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #FF7B7B, #FF9B9B);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 26px;
+    flex-shrink: 0;
+    box-shadow: 0 6px 20px rgba(255,123,123,0.35);
+  }
+  .cart-bar .cart-icon-wrap:active { transform: scale(0.9); }
+  .cart-bar .cart-info { flex: 1; }
+  .cart-bar .total-price {
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--text);
+  }
+  .cart-bar .total-count { font-size: 12px; color: var(--text-secondary); margin-top: 1px; }
+  .cart-bar .btn-submit {
+    flex-shrink: 0;
+    padding: 13px 28px;
+    border-radius: 28px;
+    font-size: 16px;
+    font-weight: 700;
+    border: none;
+    background: linear-gradient(135deg, #FF7B7B, #FF9B9B);
+    color: #fff;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.2s ease;
+    box-shadow: 0 4px 16px rgba(255,123,123,0.30);
+  }
+  .cart-bar .btn-submit:active { transform: scale(0.94); }
+  .cart-bar .btn-submit:disabled {
+    background: #DDD;
+    pointer-events: none;
+    box-shadow: none;
+    color: #999;
+  }
+
+  /* ========== 弹窗 ========== */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(60,30,20,0.35);
+    z-index: 200;
+    display: flex;
+    align-items: flex-end;
+    animation: fadeIn 0.25s;
+  }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+
+  .modal {
+    width: 100%;
+    max-height: 82vh;
+    background: #FFFBF8;
+    border-radius: 28px 28px 0 0;
+    overflow-y: auto;
+    animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .modal-header {
+    position: sticky;
+    top: 0;
+    background: linear-gradient(180deg, #FFFBF8, #FFFBF8 80%, rgba(255,251,248,0));
+    padding: 18px 22px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    z-index: 10;
+  }
+  .modal-header h2 { font-size: 18px; font-weight: 700; }
+  .modal-close {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: none;
+    background: #F5EDE5;
+    font-size: 18px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: inherit;
+    color: #999;
+    transition: all 0.2s;
+  }
+  .modal-close:active { background: #e8d5c8; }
+  .modal-body { padding: 8px 22px 28px; }
+
+  /* 购物车列表 */
+  .cart-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 0;
+    border-bottom: 1px solid #F0E0D0;
+  }
+  .cart-item-name { font-size: 15px; font-weight: 600; flex: 1; }
+  .cart-item-price { font-size: 14px; color: var(--text-secondary); margin: 0 12px; font-weight: 600; }
+
+  .empty-cart {
+    text-align: center;
+    padding: 56px 20px;
+    color: var(--text-secondary);
+    font-size: 15px;
+    line-height: 1.8;
+  }
+
+  /* ========== 后台管理 ========== */
+  .admin-section { padding: 16px; position: relative; z-index: 1; }
+  .admin-section h3 {
+    font-size: 16px;
+    margin-bottom: 14px;
+    color: var(--text);
+    font-weight: 700;
+  }
+  .input-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 16px;
+  }
+  .input-group label {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-secondary);
+  }
+  .input-group input, .input-group select {
+    padding: 13px 16px;
+    border: 2px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-size: 15px;
+    font-family: inherit;
+    background: #fff;
+    transition: all 0.2s ease;
+  }
+  .input-group input:focus, .input-group select:focus {
+    outline: none;
+    border-color: #FFB5A0;
+    box-shadow: 0 0 0 3px rgba(255,123,123,0.08);
+  }
+  .input-row {
+    display: flex;
+    gap: 10px;
+  }
+  .input-row .input-group { flex: 1; }
+
+  .admin-menu-list .admin-menu-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 16px;
+    background: #fff;
+    border-radius: var(--radius);
+    margin-bottom: 10px;
+    gap: 10px;
+    box-shadow: 0 2px 8px rgba(180,120,80,0.05);
+  }
+  .admin-menu-row .name { flex: 1; font-weight: 600; font-size: 14px; }
+  .admin-menu-row .price { color: var(--primary); font-weight: 700; margin-right: 8px; }
+  .admin-menu-row .cat { font-size: 11px; color: var(--tag-text); background: var(--tag-bg); padding: 3px 10px; border-radius: 12px; font-weight: 600; }
+
+  .btn-sm {
+    padding: 6px 14px;
+    border-radius: 16px;
+    font-size: 13px;
+    font-weight: 600;
+    border: none;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .btn-danger { background: #FF8A80; color: #fff; }
+  .btn-danger-sm {
+    background: none;
+    border: 1.5px solid #FFCCBC;
+    color: #FF8A80;
+    padding: 6px 12px;
+    border-radius: 16px;
+    font-size: 12px;
+    cursor: pointer;
+    font-family: inherit;
+    font-weight: 600;
+    transition: all 0.2s;
+  }
+  .btn-danger-sm:active { background: #FFF0EC; }
+
+  /* ========== Toast ========== */
+  .toast {
+    position: fixed;
+    top: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #5D4037;
+    color: #fff;
+    padding: 12px 28px;
+    border-radius: 24px;
+    font-size: 14px;
+    font-weight: 600;
+    z-index: 999;
+    animation: toastIn 0.35s ease-out, toastOut 0.3s 1.8s forwards;
+    pointer-events: none;
+    box-shadow: 0 8px 30px rgba(80,40,20,0.25);
+  }
+  @keyframes toastIn { from { opacity: 0; transform: translateX(-50%) translateY(-24px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
+  @keyframes toastOut { from { opacity: 1; } to { opacity: 0; } }
+
+  /* ========== 订单确认页 ========== */
+  .order-summary { padding: 20px 4px; }
+  .order-summary h2 { font-size: 22px; margin-bottom: 6px; text-align: center; }
+  .order-summary > p { margin-bottom: 20px; }
+  .order-table { width: 100%; border-collapse: collapse; margin-bottom: 22px; }
+  .order-table td { padding: 11px 8px; border-bottom: 1px solid #F0E0D0; font-size: 14px; }
+  .order-table td:last-child { text-align: right; font-weight: 700; color: var(--primary); }
+  .order-total-row td { font-size: 18px; font-weight: 800; border-bottom: none; padding-top: 18px; }
+  .success-check {
+    width: 80px; height: 80px; border-radius: 50%;
+    background: linear-gradient(135deg, #A5D6A7, #81C784);
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 18px; font-size: 40px;
+    box-shadow: 0 8px 24px rgba(129,199,132,0.3);
+  }
+
+  .tab-bar {
+    display: flex;
+    margin-bottom: 18px;
+    background: #F5EDE5;
+    border-radius: 14px;
+    padding: 5px;
+  }
+  .tab-bar button {
+    flex: 1;
+    padding: 11px;
+    border: none;
+    border-radius: 11px;
+    background: transparent;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+    color: var(--text-secondary);
+    transition: all 0.25s ease;
+  }
+  .tab-bar button.active {
+    background: #fff;
+    color: var(--text);
+    box-shadow: 0 2px 8px rgba(180,120,80,0.10);
+  }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<!-- ========== 顶部导航 ========== -->
+<div class="header">
+  <h1>🍳 家里点菜<span class="logo-dot"></span></h1>
+  <div class="header-right">
+    <button class="btn btn-ghost cart-badge" onclick="openCart()" title="购物车">
+      🛒
+      <span class="cart-count hidden" id="cartCountTop">0</span>
+    </button>
+    <button class="btn btn-outline" onclick="toggleAdmin()" id="btnAdmin">⚙️ 管理</button>
+  </div>
+</div>
+
+<!-- ========== 顾客视图 ========== -->
+<div id="customerView">
+  <div class="category-bar" id="categoryBar"></div>
+  <div class="menu-list" id="menuList"></div>
+</div>
+
+<!-- ========== 后台管理视图 ========== -->
+<div id="adminView" class="hidden" style="padding-bottom: 40px;">
+  <div class="admin-section">
+    <div class="tab-bar">
+      <button class="active" onclick="switchAdminTab('add')" id="tabAdd">➕ 添加菜品</button>
+      <button onclick="switchAdminTab('list')" id="tabList">📋 菜品列表</button>
+    </div>
+
+    <div id="adminTabAdd">
+      <h3>添加新菜品</h3>
+      <div class="input-group">
+        <label>菜品名称</label>
+        <input type="text" id="newName" placeholder="例如：红烧排骨">
+      </div>
+      <div class="input-group">
+        <label>图标 Emoji</label>
+        <input type="text" id="newEmoji" placeholder="例如：🍖" maxlength="2" style="font-size:24px; text-align:center;">
+      </div>
+      <div class="input-row">
+        <div class="input-group">
+          <label>价格 (元)</label>
+          <input type="number" id="newPrice" placeholder="30" step="0.1" min="0">
+        </div>
+        <div class="input-group">
+          <label>分类</label>
+          <select id="newCategory">
+            <option value="">选择分类</option>
+          </select>
+        </div>
+      </div>
+      <div class="input-group">
+        <label>简介 (选填)</label>
+        <input type="text" id="newDesc" placeholder="简短描述一下这道菜">
+      </div>
+      <button class="btn btn-primary" onclick="addMenuItem()" style="width:100%; justify-content:center; padding:13px;">
+        添加菜品
+      </button>
+
+      <div style="margin-top:24px; padding-top:20px; border-top:1px solid var(--border);">
+        <h3 style="margin-bottom:10px;">管理分类</h3>
+        <div style="display:flex; gap:8px;">
+          <input type="text" id="newCatName" placeholder="新分类名称" style="flex:1; padding:10px 12px; border:1.5px solid var(--border); border-radius:10px; font-size:14px; font-family:inherit;">
+          <input type="text" id="newCatEmoji" placeholder="😋" maxlength="2" style="width:50px; text-align:center; font-size:20px; padding:10px; border:1.5px solid var(--border); border-radius:10px; font-family:inherit;">
+          <button class="btn btn-outline" onclick="addCategory()">添加</button>
+        </div>
+        <div id="catList" style="margin-top:10px; display:flex; flex-wrap:wrap; gap:6px;"></div>
+      </div>
+    </div>
+
+    <div id="adminTabList" class="hidden">
+      <h3>所有菜品</h3>
+      <div id="adminMenuList" class="admin-menu-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 底部购物车栏 ========== -->
+<div class="cart-bar" id="cartBar">
+  <div class="cart-icon-wrap" onclick="openCart()">🛒</div>
+  <div class="cart-info">
+    <div class="total-price" id="totalPrice">¥0</div>
+    <div class="total-count" id="totalCount">还没选菜</div>
+  </div>
+  <button class="btn-submit" id="btnSubmit" disabled onclick="submitOrder()">选好了</button>
+</div>
+
+<!-- ========== 购物车弹窗 ========== -->
+<div class="modal-overlay hidden" id="cartModal" onclick="closeCart(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <h2>🛒 已选菜品</h2>
+      <button class="modal-close" onclick="closeCart()">✕</button>
+    </div>
+    <div class="modal-body" id="cartBody"></div>
+  </div>
+</div>
+
+<!-- ========== 订单确认弹窗 ========== -->
+<div class="modal-overlay hidden" id="orderModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>📋 订单确认</h2>
+      <button class="modal-close" onclick="closeOrder()">✕</button>
+    </div>
+    <div class="modal-body" id="orderBody"></div>
+  </div>
+</div>
+
+<script>
+// ==================== 数据管理 ====================
+const STORAGE_KEY = 'family_menu_data';
+
+const defaultCategories = [
+  { id: 'meat', name: '荤菜', emoji: '🍖' },
+  { id: 'veggie', name: '素菜', emoji: '🥬' },
+  { id: 'soup', name: '汤羹', emoji: '🍲' },
+  { id: 'staple', name: '主食', emoji: '🍚' },
+  { id: 'snack', name: '小吃', emoji: '🥟' },
+  { id: 'drink', name: '饮品', emoji: '🧃' },
+];
+
+const defaultMenu = [
+  { id: 1, name: '红烧排骨', emoji: '🍖', price: 38, category: 'meat', desc: '软烂入味，家里的味道' },
+  { id: 2, name: '番茄炒蛋', emoji: '🍅', price: 16, category: 'veggie', desc: '酸甜开胃，下饭神器' },
+  { id: 3, name: '酸辣汤', emoji: '🍲', price: 18, category: 'soup', desc: '酸酸辣辣，暖心暖胃' },
+  { id: 4, name: '米饭', emoji: '🍚', price: 2, category: 'staple', desc: '热腾腾的大米饭' },
+  { id: 5, name: '冰镇酸梅汤', emoji: '🧃', price: 5, category: 'drink', desc: '夏天来一杯，太爽了' },
+  { id: 6, name: '清炒时蔬', emoji: '🥬', price: 15, category: 'veggie', desc: '当季蔬菜，健康美味' },
+  { id: 7, name: '糖醋里脊', emoji: '🍯', price: 32, category: 'meat', desc: '外酥里嫩，酸甜刚好' },
+  { id: 8, name: '蛋花汤', emoji: '🥚', price: 10, category: 'soup', desc: '鲜香嫩滑，小时候的味道' },
+  { id: 9, name: '手工水饺', emoji: '🥟', price: 28, category: 'snack', desc: '皮薄馅大，蘸醋吃' },
+];
+
+function loadData() {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if (raw) {
+    try { return JSON.parse(raw); } catch(e) {}
+  }
+  return { categories: defaultCategories, menu: defaultMenu, nextId: 10 };
+}
+
+function saveData(data) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+}
+
+let data = loadData();
+let cart = {}; // { menuId: quantity }
+let currentCategory = 'all';
+let isAdminMode = false;
+
+// ==================== 渲染函数 ====================
+function renderCategories() {
+  const bar = document.getElementById('categoryBar');
+  let html = `<button class="cat-tag ${currentCategory === 'all' ? 'active' : ''}" onclick="filterCategory('all')">🔥 全部</button>`;
+  data.categories.forEach(c => {
+    html += `<button class="cat-tag ${currentCategory === c.id ? 'active' : ''}" onclick="filterCategory('${c.id}')">${c.emoji} ${c.name}</button>`;
+  });
+  bar.innerHTML = html;
+
+  // 后台分类下拉
+  const sel = document.getElementById('newCategory');
+  sel.innerHTML = data.categories.map(c => `<option value="${c.id}">${c.emoji} ${c.name}</option>`).join('');
+
+  // 分类管理列表
+  const catList = document.getElementById('catList');
+  catList.innerHTML = data.categories.map(c =>
+    `<span style="display:inline-flex;align-items:center;gap:4px;background:#fff;border:1px solid var(--border);padding:6px 12px;border-radius:16px;font-size:13px;">
+      ${c.emoji} ${c.name}
+      <button onclick="deleteCategory('${c.id}')" style="border:none;background:none;cursor:pointer;font-size:16px;padding:0 0 0 4px;color:#999;">×</button>
+    </span>`
+  ).join('');
+}
+
+function filterCategory(catId) {
+  currentCategory = catId;
+  renderCategories();
+  renderMenu();
+}
+
+function renderMenu() {
+  let items = data.menu;
+  if (currentCategory !== 'all') {
+    items = items.filter(m => m.category === currentCategory);
+  }
+  const list = document.getElementById('menuList');
+  if (items.length === 0) {
+    list.innerHTML = `<div style="text-align:center;padding:60px 20px;color:var(--text-secondary);">暂无菜品，点击右上角「管理」添加吧 👨‍🍳</div>`;
+    return;
+  }
+  list.innerHTML = items.map(m => {
+    const qty = cart[m.id] || 0;
+    return `
+      <div class="menu-item">
+        <div class="item-img">${m.emoji || '🍽️'}</div>
+        <div class="item-info">
+          <div class="item-name">${escHtml(m.name)}</div>
+          ${m.desc ? `<div class="item-desc">${escHtml(m.desc)}</div>` : ''}
+          <div class="item-bottom">
+            <div class="item-price"><span class="unit">¥</span>${m.price.toFixed(1)}</div>
+            <div class="qty-ctrl">
+              <button class="qty-btn" onclick="event.stopPropagation(); changeQty(${m.id}, -1)">−</button>
+              <span class="qty-num">${qty}</span>
+              <button class="qty-btn" onclick="event.stopPropagation(); changeQty(${m.id}, 1)">+</button>
+            </div>
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function escHtml(s) {
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+function renderCartBar() {
+  let totalQty = 0;
+  let totalPrice = 0;
+  Object.entries(cart).forEach(([menuId, qty]) => {
+    if (qty <= 0) return;
+    const item = data.menu.find(m => m.id === Number(menuId));
+    if (item) {
+      totalQty += qty;
+      totalPrice += item.price * qty;
+    }
+  });
+  document.getElementById('totalPrice').textContent = '¥' + totalPrice.toFixed(1);
+  document.getElementById('totalCount').textContent = totalQty > 0 ? `共 ${totalQty} 道菜` : '还没选菜';
+  document.getElementById('btnSubmit').disabled = totalQty === 0;
+
+  const topBadge = document.getElementById('cartCountTop');
+  if (totalQty > 0) {
+    topBadge.classList.remove('hidden');
+    topBadge.textContent = totalQty;
+  } else {
+    topBadge.classList.add('hidden');
+  }
+}
+
+function renderAdminMenuList() {
+  const container = document.getElementById('adminMenuList');
+  if (data.menu.length === 0) {
+    container.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-secondary);">还没有菜品，先去添加吧</div>';
+    return;
+  }
+  container.innerHTML = data.menu.map(m => {
+    const cat = data.categories.find(c => c.id === m.category);
+    return `
+      <div class="admin-menu-row">
+        <span style="font-size:24px;">${m.emoji || '🍽️'}</span>
+        <span class="name">${escHtml(m.name)}</span>
+        <span class="cat">${cat ? cat.emoji + ' ' + cat.name : '未分类'}</span>
+        <span class="price">¥${m.price.toFixed(1)}</span>
+        <button class="btn-danger-sm" onclick="deleteMenuItem(${m.id})">删除</button>
+      </div>`;
+  }).join('');
+}
+
+// ==================== 交互操作 ====================
+function changeQty(menuId, delta) {
+  if (!cart[menuId]) cart[menuId] = 0;
+  cart[menuId] += delta;
+  if (cart[menuId] < 0) cart[menuId] = 0;
+  renderMenu();
+  renderCartBar();
+  saveCart();
+}
+
+function openCart() {
+  const modal = document.getElementById('cartModal');
+  const body = document.getElementById('cartBody');
+  const items = [];
+  Object.entries(cart).forEach(([menuId, qty]) => {
+    if (qty <= 0) return;
+    const item = data.menu.find(m => m.id === Number(menuId));
+    if (item) items.push({ ...item, qty });
+  });
+
+  if (items.length === 0) {
+    body.innerHTML = '<div class="empty-cart">🛒 购物车是空的<br>去菜单选几道菜吧</div>';
+  } else {
+    let total = 0;
+    body.innerHTML = items.map(it => {
+      const subtotal = it.price * it.qty;
+      total += subtotal;
+      return `
+        <div class="cart-item">
+          <span style="font-size:28px;">${it.emoji || '🍽️'}</span>
+          <span class="cart-item-name">${escHtml(it.name)}</span>
+          <div class="qty-ctrl" style="flex-shrink:0;">
+            <button class="qty-btn" onclick="changeQty(${it.id}, -1); openCart();">−</button>
+            <span class="qty-num">${it.qty}</span>
+            <button class="qty-btn" onclick="changeQty(${it.id}, 1); openCart();">+</button>
+          </div>
+          <span class="cart-item-price">¥${subtotal.toFixed(1)}</span>
+        </div>`;
+    }).join('') + `<div style="text-align:right;padding-top:16px;font-size:18px;font-weight:700;">合计：<span style="color:var(--primary);">¥${total.toFixed(1)}</span></div>`;
+  }
+  modal.classList.remove('hidden');
+}
+
+function closeCart(e) {
+  if (e && e.target !== document.getElementById('cartModal')) return;
+  document.getElementById('cartModal').classList.add('hidden');
+}
+
+function submitOrder() {
+  const items = [];
+  Object.entries(cart).forEach(([menuId, qty]) => {
+    if (qty <= 0) return;
+    const item = data.menu.find(m => m.id === Number(menuId));
+    if (item) items.push({ ...item, qty });
+  });
+  if (items.length === 0) return;
+
+  const total = items.reduce((sum, it) => sum + it.price * it.qty, 0);
+  const now = new Date();
+  const timeStr = `${now.getMonth()+1}/${now.getDate()} ${now.getHours()}:${String(now.getMinutes()).padStart(2,'0')}`;
+
+  document.getElementById('orderBody').innerHTML = `
+    <div class="order-summary">
+      <div class="success-check">✅</div>
+      <h2>下单成功！</h2>
+      <p style="text-align:center;color:var(--text-secondary);margin-bottom:16px;">${timeStr}</p>
+      <table class="order-table">
+        ${items.map(it => `
+          <tr>
+            <td>${it.emoji || ''} ${escHtml(it.name)}</td>
+            <td>×${it.qty}</td>
+            <td>¥${(it.price * it.qty).toFixed(1)}</td>
+          </tr>`).join('')}
+        <tr class="order-total-row">
+          <td>合计</td>
+          <td></td>
+          <td>¥${total.toFixed(1)}</td>
+        </tr>
+      </table>
+      <button class="btn btn-primary" onclick="closeOrderAndClear()" style="width:100%; justify-content:center; padding:14px; font-size:16px;">
+        好的
+      </button>
+    </div>
+  `;
+  document.getElementById('orderModal').classList.remove('hidden');
+}
+
+function closeOrder() {
+  document.getElementById('orderModal').classList.add('hidden');
+}
+
+function closeOrderAndClear() {
+  cart = {};
+  saveCart();
+  renderMenu();
+  renderCartBar();
+  document.getElementById('orderModal').classList.add('hidden');
+  showToast('下单成功！厨房收到 📋');
+}
+
+// ==================== 后台管理 ====================
+function toggleAdmin() {
+  isAdminMode = !isAdminMode;
+  document.getElementById('customerView').classList.toggle('hidden', isAdminMode);
+  document.getElementById('adminView').classList.toggle('hidden', !isAdminMode);
+  document.getElementById('cartBar').classList.toggle('hidden', isAdminMode);
+  document.getElementById('btnAdmin').textContent = isAdminMode ? '👀 预览' : '⚙️ 管理';
+  if (isAdminMode) {
+    renderAdminMenuList();
+    renderCategories();
+  } else {
+    renderMenu();
+  }
+}
+
+function switchAdminTab(tab) {
+  document.getElementById('adminTabAdd').classList.toggle('hidden', tab !== 'add');
+  document.getElementById('adminTabList').classList.toggle('hidden', tab !== 'list');
+  document.getElementById('tabAdd').classList.toggle('active', tab === 'add');
+  document.getElementById('tabList').classList.toggle('active', tab === 'list');
+  if (tab === 'list') renderAdminMenuList();
+}
+
+function addMenuItem() {
+  const name = document.getElementById('newName').value.trim();
+  const emoji = document.getElementById('newEmoji').value.trim();
+  const price = parseFloat(document.getElementById('newPrice').value);
+  const category = document.getElementById('newCategory').value;
+  const desc = document.getElementById('newDesc').value.trim();
+
+  if (!name) return showToast('请输入菜品名称');
+  if (!category) return showToast('请选择分类');
+  if (isNaN(price) || price < 0) return showToast('请输入有效价格');
+
+  data.menu.push({
+    id: data.nextId++,
+    name,
+    emoji: emoji || '🍽️',
+    price,
+    category,
+    desc,
+  });
+  saveData(data);
+  document.getElementById('newName').value = '';
+  document.getElementById('newEmoji').value = '';
+  document.getElementById('newPrice').value = '';
+  document.getElementById('newDesc').value = '';
+  renderCategories();
+  renderMenu();
+  renderAdminMenuList();
+  showToast('✅ 已添加：' + name);
+}
+
+function deleteMenuItem(id) {
+  if (!confirm('确定要删除这道菜吗？')) return;
+  data.menu = data.menu.filter(m => m.id !== id);
+  delete cart[id];
+  saveData(data);
+  saveCart();
+  renderMenu();
+  renderAdminMenuList();
+  renderCartBar();
+  showToast('已删除');
+}
+
+function addCategory() {
+  const name = document.getElementById('newCatName').value.trim();
+  const emoji = document.getElementById('newCatEmoji').value.trim() || '😋';
+  if (!name) return showToast('请输入分类名称');
+  const id = 'cat_' + Date.now();
+  data.categories.push({ id, name, emoji });
+  saveData(data);
+  document.getElementById('newCatName').value = '';
+  document.getElementById('newCatEmoji').value = '';
+  renderCategories();
+  showToast('✅ 已添加分类：' + name);
+}
+
+function deleteCategory(id) {
+  if (!confirm('删除分类不会删除该分类下的菜品，确定删除吗？')) return;
+  data.categories = data.categories.filter(c => c.id !== id);
+  saveData(data);
+  renderCategories();
+  showToast('分类已删除');
+}
+
+// ==================== 工具函数 ====================
+function saveCart() {
+  localStorage.setItem('family_menu_cart', JSON.stringify(cart));
+}
+
+function loadCart() {
+  const raw = localStorage.getItem('family_menu_cart');
+  if (raw) {
+    try { cart = JSON.parse(raw); } catch(e) { cart = {}; }
+  }
+}
+
+function showToast(msg) {
+  const existing = document.querySelector('.toast');
+  if (existing) existing.remove();
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 2200);
+}
+
+// ==================== 初始化 ====================
+function init() {
+  loadCart();
+  renderCategories();
+  renderMenu();
+  renderCartBar();
+}
+
+init();
+</script>
+</body>
+</html>
